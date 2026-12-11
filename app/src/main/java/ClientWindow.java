@@ -44,8 +44,8 @@ public class ClientWindow implements KitchenListener {
         frame.add(scroll, BorderLayout.CENTER);
         frame.add(statusLabel, BorderLayout.SOUTH);
 
-        orderButton.addActionListener(_ -> onOrderSubmitted());
-        orderField.addActionListener(_ -> onOrderSubmitted());
+        orderButton.addActionListener(e -> onOrderSubmitted());
+        orderField.addActionListener(e -> onOrderSubmitted());
 
         frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         frame.addWindowListener(new WindowAdapter() {

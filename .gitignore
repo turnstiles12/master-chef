@@ -1,7 +1,12 @@
+# Gradle
+.gradle
+build
+
 # IntelliJ
 .idea/
 *.iml
 
 # Build output
 out/
+bin/
 *.class
