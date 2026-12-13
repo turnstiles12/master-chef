@@ -20,7 +20,7 @@ public class SlaveB {
         createSocketConnection();
     }
     private void createSocketConnection() {
-        String masterHost = "127.0.0.1"; // Replace with Master's IP address
+        String masterHost = "127.0.0.1"; 
         int masterPort = MasterMain.SLAVE_PORT; // Must match Master's listening port
 
         try (
