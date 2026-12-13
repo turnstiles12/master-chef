@@ -30,6 +30,15 @@ public final class MasterProtocol {
         return "JOB" + SEP + jobId + SEP + type + SEP + item;
     }
 
+    // Used by the slaves (SlaveA / SlaveB) to talk to the master.
+    public static String slaveHello(JobType type, String cookName) {
+        return "HELLO" + SEP + type + SEP + cookName;
+    }
+
+    public static String done(int jobId) {
+        return "DONE" + SEP + jobId;
+    }
+
     public static String[] split(String line) {
         return line.split("\\|");
     }
