@@ -1,7 +1,9 @@
 import java.util.List;
 
 // Decides which cook should get a new job.
-public class LoadBalancer {
+public final class LoadBalancer {
+
+    private LoadBalancer() {}
 
     // Picks the cook that would finish this job soonest:
     //   finish time = work the cook already has + time this job takes that cook

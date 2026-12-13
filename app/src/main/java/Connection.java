@@ -24,6 +24,7 @@ public class Connection implements Sender {
     }
 
     // Doesn't send right away. It puts the line in the outbox and the writer thread sends it.
+    @Override
     public void send(String line) {
         outbox.put(line);
     }

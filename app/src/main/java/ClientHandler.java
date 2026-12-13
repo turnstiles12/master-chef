@@ -1,5 +1,4 @@
 import java.net.Socket;
-import java.util.ArrayList;
 import java.util.List;
 
 // Handles the messages from one connected client.
@@ -17,6 +16,7 @@ public class ClientHandler implements LineHandler {
         connection.start(this);
     }
 
+    @Override
     public void onLine(String line) {
         String[] parts = MasterProtocol.split(line);
         switch (parts[0]) {
@@ -27,8 +27,9 @@ public class ClientHandler implements LineHandler {
         }
     }
 
+    @Override
     public void onClosed() {
-        String name = (client == null) ? "A client" : client.getName();
+        String name = (client == null) ? "A client" : client.name();
         Log.say(name + " disconnected");
     }
 
@@ -48,16 +49,12 @@ public class ClientHandler implements LineHandler {
         int orderId = (parts.length > 1) ? MasterProtocol.toNumber(parts[1]) : -1;
         if (orderId <= 0 || parts.length < 3) {
             connection.send(MasterProtocol.error("bad order"));
-            Log.say("Bad order message from " + client.getName());
+            Log.say("Bad order message from " + client.name());
             return;
         }
 
-        List<String> items = new ArrayList<>();
-        for (String item : parts[2].split(",")) {
-            item = item.trim().toLowerCase();
-            if (!item.isEmpty())
-                items.add(item);
-        }
+        // use the client's own item parser, so both sides clean item names the same way
+        List<String> items = Protocol.parseItems(parts[2]);
         kitchen.placeOrder(client, orderId, items);
     }
 }

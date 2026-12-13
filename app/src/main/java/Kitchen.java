@@ -22,11 +22,11 @@ public class Kitchen {
 
         for (Job job : slave.takeAllJobs()) {
             if (slaves.isEmpty()) {
-                job.getClient().send(MasterProtocol.error("no cooks left, " + job.getItem()
-                        + " from order #" + job.getOrderId() + " can't be made"));
-                Log.say("No cooks left for job " + job.getId() + ", told " + job.getClient().getName());
+                job.client().send(MasterProtocol.error("no cooks left, " + job.item()
+                        + " from order #" + job.orderId() + " can't be made"));
+                Log.say("No cooks left for job " + job.id() + ", told " + job.client().name());
             } else {
-                Log.say("Moving job " + job.getId() + " to another cook");
+                Log.say("Moving job " + job.id() + " to another cook");
                 assign(job);
             }
         }
@@ -34,22 +34,22 @@ public class Kitchen {
 
     // A client sent an order. Each item becomes its own job.
     public synchronized void placeOrder(ClientInfo client, int orderId, List<String> items) {
-        Log.say("Received order #" + orderId + " from " + client.getName() + ": " + String.join(", ", items));
+        Log.say("Received order #" + orderId + " from " + client.name() + ": " + String.join(", ", items));
 
         // check the whole order first, so we never start half of a bad order
         if (items.isEmpty()) {
-            client.send(MasterProtocol.error("the order is empty"));
+            client.send(MasterProtocol.error("order #" + orderId + " is empty"));
             return;
         }
         for (String item : items) {
             if (Menu.typeOf(item) == null) {
-                client.send(MasterProtocol.error("we don't make " + item));
+                client.send(MasterProtocol.error("order #" + orderId + " not accepted, we don't make " + item));
                 Log.say("Rejected order #" + orderId + ", " + item + " is not on the menu");
                 return;
             }
         }
         if (slaves.isEmpty()) {
-            client.send(MasterProtocol.error("no cooks are working right now"));
+            client.send(MasterProtocol.error("order #" + orderId + " not accepted, no cooks are working right now"));
             Log.say("Rejected order #" + orderId + ", no cooks connected");
             return;
         }
@@ -66,20 +66,20 @@ public class Kitchen {
     // A cook says they finished a job.
     public synchronized void finishJob(SlaveInfo slave, int jobId) {
         Job job = slave.getCurrentJob();
-        if (job == null || job.getId() != jobId) {
+        if (job == null || job.id() != jobId) {
             Log.say("Ignored DONE for job " + jobId + " from " + slave.getName() + ", that's not its current job");
             return;
         }
-        Log.say("Cook " + slave.getName() + " finished job " + jobId + " (" + job.getItem() + ")");
+        Log.say("Cook " + slave.getName() + " finished job " + jobId + " (" + job.item() + ")");
         slave.setCurrentJob(null);
 
-        ClientInfo client = job.getClient();
-        client.send(MasterProtocol.ready(job.getOrderId(), job.getItem(), slave.getName()));
-        Log.say("Told " + client.getName() + " that " + job.getItem() + " from order #" + job.getOrderId() + " is ready");
+        ClientInfo client = job.client();
+        client.send(MasterProtocol.ready(job.orderId(), job.item(), slave.getName()));
+        Log.say("Told " + client.name() + " that " + job.item() + " from order #" + job.orderId() + " is ready");
 
-        if (!orderStillCooking(client, job.getOrderId())) {
-            client.send(MasterProtocol.complete(job.getOrderId()));
-            Log.say("Told " + client.getName() + " that order #" + job.getOrderId() + " is complete");
+        if (!orderStillCooking(client, job.orderId())) {
+            client.send(MasterProtocol.complete(job.orderId()));
+            Log.say("Told " + client.name() + " that order #" + job.orderId() + " is complete");
         }
 
         startNextJob(slave);
@@ -87,13 +87,13 @@ public class Kitchen {
 
     // Picks the best cook for the job. Sends it now if the cook is free, otherwise it waits in that cook's line.
     private void assign(Job job) {
-        SlaveInfo slave = LoadBalancer.chooseSlave(job.getType(), slaves);
-        Log.say("Job " + job.getId() + " (" + job.getItem() + ", type " + job.getType() + ") goes to "
-                + slave.getName() + ". Finish times: " + finishTimes(job.getType()));
+        SlaveInfo slave = LoadBalancer.chooseSlave(job.type(), slaves);
+        Log.say("Job " + job.id() + " (" + job.item() + ", type " + job.type() + ") goes to "
+                + slave.getName() + ". Finish times: " + finishTimes(job.type()));
 
         if (slave.isBusy()) {
             slave.addToLine(job);
-            Log.say(slave.getName() + " is busy, job " + job.getId() + " is number "
+            Log.say(slave.getName() + " is busy, job " + job.id() + " is number "
                     + slave.lineLength() + " in its line");
         } else {
             sendJob(slave, job);
@@ -102,8 +102,8 @@ public class Kitchen {
 
     private void sendJob(SlaveInfo slave, Job job) {
         slave.setCurrentJob(job);
-        slave.send(MasterProtocol.job(job.getId(), job.getType(), job.getItem()));
-        Log.say("Sent job " + job.getId() + " to " + slave.getName());
+        slave.send(MasterProtocol.job(job.id(), job.type(), job.item()));
+        Log.say("Sent job " + job.id() + " to " + slave.getName());
     }
 
     private void startNextJob(SlaveInfo slave) {

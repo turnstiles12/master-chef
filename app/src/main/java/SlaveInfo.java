@@ -46,9 +46,9 @@ public class SlaveInfo {
     public int secondsOfWork() {
         int total = 0;
         if (currentJob != null)
-            total += secondsFor(currentJob.getType());
+            total += secondsFor(currentJob.type());
         for (Job job : line)
-            total += secondsFor(job.getType());
+            total += secondsFor(job.type());
         return total;
     }
 
@@ -79,10 +79,10 @@ public class SlaveInfo {
 
     // True if this cook is working on or holding any job from that client's order.
     public boolean hasJobFor(ClientInfo client, int orderId) {
-        if (currentJob != null && currentJob.getClient() == client && currentJob.getOrderId() == orderId)
+        if (currentJob != null && currentJob.client() == client && currentJob.orderId() == orderId)
             return true;
         for (Job job : line) {
-            if (job.getClient() == client && job.getOrderId() == orderId)
+            if (job.client() == client && job.orderId() == orderId)
                 return true;
         }
         return false;

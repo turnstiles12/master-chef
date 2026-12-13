@@ -1,30 +1,33 @@
 // Builds and splits the text messages the master sends and receives.
-// One message = one line, with fields separated by "|".
+// The client side of this is Avi's Protocol class, so we use the same separator.
 //
 // Client -> master:  HELLO|name   ORDER|orderId|item1,item2   QUIT
 // Master -> client:  ACK|orderId|itemCount   READY|orderId|item|cook   COMPLETE|orderId   ERROR|text
 // Slave  -> master:  HELLO|A or B|cookName   DONE|jobId
 // Master -> slave:   JOB|jobId|A or B|item
-public class MasterProtocol {
+public final class MasterProtocol {
+    private static final String SEP = Protocol.SEP;
+
+    private MasterProtocol() {}
 
     public static String ack(int orderId, int itemCount) {
-        return "ACK|" + orderId + "|" + itemCount;
+        return "ACK" + SEP + orderId + SEP + itemCount;
     }
 
     public static String ready(int orderId, String item, String cookName) {
-        return "READY|" + orderId + "|" + item + "|" + cookName;
+        return "READY" + SEP + orderId + SEP + item + SEP + cookName;
     }
 
     public static String complete(int orderId) {
-        return "COMPLETE|" + orderId;
+        return "COMPLETE" + SEP + orderId;
     }
 
     public static String error(String text) {
-        return "ERROR|" + text;
+        return "ERROR" + SEP + text;
     }
 
     public static String job(int jobId, JobType type, String item) {
-        return "JOB|" + jobId + "|" + type + "|" + item;
+        return "JOB" + SEP + jobId + SEP + type + SEP + item;
     }
 
     public static String[] split(String line) {

@@ -12,6 +12,7 @@ public class KitchenTest {
     static class RecordingSender implements Sender {
         final List<String> lines = new ArrayList<>();
 
+        @Override
         public void send(String line) {
             lines.add(line);
         }

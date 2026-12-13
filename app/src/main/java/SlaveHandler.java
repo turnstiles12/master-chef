@@ -15,6 +15,7 @@ public class SlaveHandler implements LineHandler {
         connection.start(this);
     }
 
+    @Override
     public void onLine(String line) {
         String[] parts = MasterProtocol.split(line);
         switch (parts[0]) {
@@ -24,6 +25,7 @@ public class SlaveHandler implements LineHandler {
         }
     }
 
+    @Override
     public void onClosed() {
         if (slave == null)
             Log.say("A slave disconnected before saying HELLO");

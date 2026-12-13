@@ -3,7 +3,7 @@ import java.util.Map;
 
 // Which station each menu item belongs to.
 // A = grill station (hot food), B = cold station.
-public class Menu {
+public final class Menu {
     private static final Map<String, JobType> items = new HashMap<>();
 
     static {
@@ -17,6 +17,8 @@ public class Menu {
         items.put("wrap", JobType.B);
         items.put("fruit", JobType.B);
     }
+
+    private Menu() {}
 
     // Returns null if the item is not on the menu.
     public static JobType typeOf(String item) {
