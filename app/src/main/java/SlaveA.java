@@ -4,27 +4,38 @@ import java.io.PrintWriter;
 import java.net.Socket;
 import java.io.IOException;
 
+// Cook A: grilling (type A jobs) is its optimal job.
 public class SlaveA {
+    private static final JobType TYPE = JobType.A;
+    private static final String NAME = "cookA";
+
     private boolean isRunning = true;
+    private SlaveInfo slaveInfo; // this slave's own copy of its state, updated as it works
+
+    public static void main(String[] args) {
+        new SlaveA();
+    }
+
     public SlaveA() {
-        notifyTaskStart();
         createSocketConnection();
     }
     private void createSocketConnection() {
         String masterHost = "127.0.0.1"; // Replace with Master's IP address
-        int masterPort = 5000;           // Must match Master's listening port
+        int masterPort = MasterMain.SLAVE_PORT; // Must match Master's listening port
 
         try (
             Socket socket = new Socket(masterHost, masterPort);
             PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
             BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))
         ) {
-            // Notify Master that Slave is ready to receive tasks
-            out.println("Slave ready to receive tasks.");
+            slaveInfo = new SlaveInfo(NAME, TYPE, out::println);
 
-            // Wait for task from Master
-            String task = in.readLine();
-            if (task != null) {
+            // Notify Master that Slave is ready to receive tasks (HELLO|A|cookA)
+            out.println(MasterProtocol.slaveHello(TYPE, NAME));
+
+            // Wait for tasks from Master, one at a time, until the Master hangs up
+            String task;
+            while ((task = in.readLine()) != null) {
                 completeTask(task, out);
             }
         } catch (IOException e) {
@@ -32,24 +43,33 @@ public class SlaveA {
         }
     }
 
+    // task looks like JOB|jobId|A or B|item
     private void completeTask(String task, PrintWriter out) {
         System.out.println("Received task from Master: " + task);
-        if (task.equals("optimalTask")) {
-            performOptimalTask(out);
-        } else if (task.equals("nonoptimalTask")) {
-            performNonOptimalTask(out);
-        } else {
+        String[] parts = MasterProtocol.split(task);
+        if (parts.length < 4 || !parts[0].equals("JOB") || !(parts[2].equals("A") || parts[2].equals("B"))) {
             System.out.println("Unknown task received: " + task);
+            return;
         }
-        
+        // The slave doesn't know which client ordered it, so client is null and orderId is -1
+        Job job = new Job(MasterProtocol.toNumber(parts[1]), JobType.valueOf(parts[2]), parts[3], null, -1);
+        slaveInfo.setCurrentJob(job);
+        notifyTaskStart();
+
+        if (job.type() == slaveInfo.getType()) {
+            performOptimalTask(out);
+        } else {
+            performNonOptimalTask(out);
+        }
     }
     private void performOptimalTask(PrintWriter out) {
         isRunning = true;
         // Simulate task processing
         try {
-            Thread.sleep(2000); // Simulating task processing time of 2s
+            Thread.sleep(SlaveInfo.FAST_SECONDS * 1000L); // Simulating task processing time of 2s
             notifyTaskCompletion();
-            out.println("Grilled dish is ready to serve.");
+            System.out.println("Grilled dish is ready to serve: " + slaveInfo.getCurrentJob().item());
+            finishJob(out);
         } catch (InterruptedException e) {
             e.printStackTrace();
         }
@@ -59,17 +79,29 @@ public class SlaveA {
         isRunning = true;
         // Simulate task processing
         try {
-            Thread.sleep(10000); // Simulating task processing time of 10s
+            Thread.sleep(SlaveInfo.SLOW_SECONDS * 1000L); // Simulating task processing time of 10s
             notifyTaskCompletion();
-            out.println("Cold dish is ready to serve.");
+            System.out.println("Cold dish is ready to serve: " + slaveInfo.getCurrentJob().item());
+            finishJob(out);
         } catch (InterruptedException e) {
             e.printStackTrace();
         }
         isRunning = false;
     }
-    
+
+    // Marks this slave free in its SlaveInfo and tells the Master the job is done (DONE|jobId)
+    private void finishJob(PrintWriter out) {
+        Job job = slaveInfo.getCurrentJob();
+        slaveInfo.setCurrentJob(null);
+        out.println(MasterProtocol.done(job.id()));
+    }
+
     public  boolean isSlaveRunning() {
         return isRunning;
+    }
+
+    public SlaveInfo getSlaveInfo() {
+        return slaveInfo;
     }
     /**
      * Notifies system that slave has received task from Master and has begun
