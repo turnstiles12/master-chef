@@ -77,6 +77,17 @@ public class SlaveInfo {
         return line.size();
     }
 
+    // True if this cook is working on or holding any job from that client's order.
+    public boolean hasJobFor(ClientInfo client, int orderId) {
+        if (currentJob != null && currentJob.getClient() == client && currentJob.getOrderId() == orderId)
+            return true;
+        for (Job job : line) {
+            if (job.getClient() == client && job.getOrderId() == orderId)
+                return true;
+        }
+        return false;
+    }
+
     // Removes every job from this cook (used when the cook disconnects).
     public List<Job> takeAllJobs() {
         List<Job> jobs = new ArrayList<>();
