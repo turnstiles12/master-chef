@@ -10,3 +10,26 @@ The slaves have very simple instructions: complete the work. They do not think a
 
 ## Client
 Customer requesting work to be done by the slaves. In this case, a customer ordering food from the restaurant who does not see the cooks and only speak with the manager who takes the orders and then brings it to the kitchen.
+
+### Running the Master
+```
+./gradlew compileJava
+java -cp app/build/classes/java/main MasterMain [clientPort] [slavePort]
+```
+Clients connect on port 30121 and slaves (cooks) connect on port 30122 by default. Any number of each can join at any time.
+
+### Menu
+Each item in an order is cooked as its own job. The item decides the job type:
+- **Type A (grill):** burger, steak, chicken, hotdog
+- **Type B (cold):** salad, sandwich, wrap, fruit
+
+A cook takes 2 seconds for its own type and 10 seconds for the other type. The master sends each job to the cook that will finish it soonest, counting the work that cook already has lined up.
+
+### Slave Messages
+One line per message, fields separated by `|`.
+
+| Direction | Message | Meaning |
+|---|---|---|
+| Slave -> Master | `HELLO\|A\|cookName` | Sent once after connecting. Type is `A` or `B` |
+| Master -> Slave | `JOB\|jobId\|type\|item` | Cook this. The master only sends a new job after the last one is done |
+| Slave -> Master | `DONE\|jobId` | Finished that job |
